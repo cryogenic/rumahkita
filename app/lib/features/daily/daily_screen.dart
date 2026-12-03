@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../extended/extended_screen.dart';
 import 'daily_controllers.dart';
 
 /// Skrin modul harian dengan tab: Beli · Tugasan · Kalendar.
@@ -38,30 +39,27 @@ class _DailyScreenState extends ConsumerState<DailyScreen> {
       appBar: AppBar(
         title: Text(hh.name),
       ),
-      floatingActionButton: _fab(hh.id),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, icon: Icon(Icons.shopping_cart_outlined), label: Text('Beli')),
-                ButtonSegment(value: 1, icon: Icon(Icons.checklist_rounded), label: Text('Tugasan')),
-                ButtonSegment(value: 2, icon: Icon(Icons.event_rounded), label: Text('Kalendar')),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) => setState(() => _tab = s.first),
-            ),
-          ),
-          Expanded(
-            child: _tab == 0
-                ? const _ShoppingList()
-                : _tab == 1
-                    ? const _TaskList()
-                    : const _EventList(),
-          ),
+      floatingActionButton: _tab == 3 ? null : _fab(hh.id),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.shopping_cart_outlined), label: 'Beli'),
+          NavigationDestination(icon: Icon(Icons.checklist_rounded), label: 'Tugasan'),
+          NavigationDestination(icon: Icon(Icons.event_rounded), label: 'Kalendar'),
+          NavigationDestination(icon: Icon(Icons.widgets_outlined), label: 'Lagi'),
         ],
       ),
+      body: _tab == 3
+          ? const ExtendedScreen()
+          : IndexedStack(
+              index: _tab,
+              children: const [
+                _ShoppingList(),
+                _TaskList(),
+                _EventList(),
+              ],
+            ),
     );
   }
 

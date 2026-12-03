@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Calendar\CalendarEventController;
+use App\Http\Controllers\Expenses\ExpenseController;
 use App\Http\Controllers\Household\HouseholdController;
+use App\Http\Controllers\Inventory\InventoryItemController;
+use App\Http\Controllers\Notes\NoteController;
 use App\Http\Controllers\Shopping\ShoppingController;
 use App\Http\Controllers\Tasks\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -52,5 +55,24 @@ Route::prefix('v1')->group(function () {
         Route::post('/households/{household}/events', [CalendarEventController::class, 'store']);
         Route::patch('/households/{household}/events/{event}', [CalendarEventController::class, 'update']);
         Route::delete('/households/{household}/events/{event}', [CalendarEventController::class, 'destroy']);
+
+        // Expenses & budgets
+        Route::get('/households/{household}/expenses', [ExpenseController::class, 'index']);
+        Route::post('/households/{household}/expenses', [ExpenseController::class, 'store']);
+        Route::patch('/households/{household}/expenses/{expense}', [ExpenseController::class, 'update']);
+        Route::delete('/households/{household}/expenses/{expense}', [ExpenseController::class, 'destroy']);
+        Route::post('/households/{household}/budgets', [ExpenseController::class, 'setBudget']);
+
+        // Inventory
+        Route::get('/households/{household}/inventory', [InventoryItemController::class, 'index']);
+        Route::post('/households/{household}/inventory', [InventoryItemController::class, 'store']);
+        Route::patch('/households/{household}/inventory/{item}', [InventoryItemController::class, 'update']);
+        Route::delete('/households/{household}/inventory/{item}', [InventoryItemController::class, 'destroy']);
+
+        // Notes
+        Route::get('/households/{household}/notes', [NoteController::class, 'index']);
+        Route::post('/households/{household}/notes', [NoteController::class, 'store']);
+        Route::patch('/households/{household}/notes/{note}', [NoteController::class, 'update']);
+        Route::delete('/households/{household}/notes/{note}', [NoteController::class, 'destroy']);
     });
 });
