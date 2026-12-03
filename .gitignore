@@ -1,0 +1,29 @@
+# User — Laravel: build/cache, vendor, logs
+/api/.env
+/api/.env.backup
+/api/vendor/
+/api/storage/*.key
+/api/storage/logs/
+/api/storage/framework/
+/api/storage/cache/
+/api/node_modules/
+
+# Flutter: build artefacts, dart tooling
+/app/.dart_tool/
+/app/.flutter-plugins*
+/app/.packages
+/app/build/
+/app/pubspec.lock
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets & keys
+*.keystore
+*.jks
+key.properties
+service-account*.json
