@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Calendar\CalendarEventController;
 use App\Http\Controllers\Household\HouseholdController;
+use App\Http\Controllers\Shopping\ShoppingController;
+use App\Http\Controllers\Tasks\TaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -31,5 +34,23 @@ Route::prefix('v1')->group(function () {
         Route::patch('/households/{household}/members/{member}', [HouseholdController::class, 'updateMember']);
         Route::post('/households/{household}/invitations', [HouseholdController::class, 'invite']);
         Route::post('/invitations/{token}/accept', [HouseholdController::class, 'acceptInvitation']);
+
+        // Shopping
+        Route::get('/households/{household}/shopping', [ShoppingController::class, 'index']);
+        Route::post('/households/{household}/shopping', [ShoppingController::class, 'store']);
+        Route::patch('/households/{household}/shopping/{item}', [ShoppingController::class, 'update']);
+        Route::delete('/households/{household}/shopping/{item}', [ShoppingController::class, 'destroy']);
+
+        // Tasks
+        Route::get('/households/{household}/tasks', [TaskController::class, 'index']);
+        Route::post('/households/{household}/tasks', [TaskController::class, 'store']);
+        Route::patch('/households/{household}/tasks/{task}', [TaskController::class, 'update']);
+        Route::delete('/households/{household}/tasks/{task}', [TaskController::class, 'destroy']);
+
+        // Calendar
+        Route::get('/households/{household}/events', [CalendarEventController::class, 'index']);
+        Route::post('/households/{household}/events', [CalendarEventController::class, 'store']);
+        Route::patch('/households/{household}/events/{event}', [CalendarEventController::class, 'update']);
+        Route::delete('/households/{household}/events/{event}', [CalendarEventController::class, 'destroy']);
     });
 });

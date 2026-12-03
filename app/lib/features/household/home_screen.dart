@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
+import '../daily/daily_controllers.dart' as daily;
+import '../daily/daily_screen.dart';
 import 'household_controller.dart';
 
 /// Skrin utama selepas log masuk: senarai household, cipta, jemput.
+/// Ketik kad household untuk buka modul harian.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -50,9 +53,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  void _invite(int householdId) async {
-    final token =
-        await ref.read(householdProvider.notifier).invite(householdId);
+  Future<void> _invite(int householdId) async {
+    final token = await ref.read(householdProvider.notifier).invite(householdId);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -87,7 +89,110 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(householdProvider);
     final auth = ref.watch(authProvider);
+    final activeHh = ref.watch(daily.activeHouseholdProvider);
     final theme = Theme.of(context);
+
+    // Modul harian dipaparkan bila household aktif dipilih
+    if (activeHh != null) {
+      return const DailyScreen();
+    }
+
+    Widget body;
+    if (state.loading && state.households.isEmpty) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (state.households.isEmpty) {
+      body = Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.home_outlined, size: 72, color: const Color(0xFF8FA98F).withOpacity(0.6)),
+            const SizedBox(height: 16),
+            Text('Belum ada household', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(
+              'Cipta household pertama anda,\nkemudian jemput ahli keluarga.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: const Color(0xFF6E6A60)),
+            ),
+          ],
+        ),
+      );
+    } else {
+      body = ListView(
+        padding: const EdgeInsets.only(bottom: 96, top: 8),
+        children: [
+          if (state.error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(state.error!, style: const TextStyle(color: Color(0xFFB3554D))),
+            ),
+          for (final hh in state.households)
+            Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  ref.read(daily.activeHouseholdProvider.notifier).set(
+                        daily.ActiveHousehold(id: hh.id, name: hh.name),
+                      );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF8FA98F).withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(Icons.family_restroom_rounded,
+                                color: Color(0xFF3E5A3E)),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              hh.name,
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Jemput ahli',
+                            icon: const Icon(Icons.person_add_alt_rounded,
+                                color: Color(0xFF5C7A5C)),
+                            onPressed: () => _invite(hh.id),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final m in hh.members)
+                            Chip(
+                              avatar: const Icon(Icons.circle,
+                                  size: 8, color: Color(0xFF8FA98F)),
+                              label: Text(
+                                '${m.name} · ${_roleLabel(m.role)}',
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -121,98 +226,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: RefreshIndicator(
         color: const Color(0xFF5C7A5C),
         onRefresh: () => ref.read(householdProvider.notifier).load(),
-        child: state.loading && state.households.isEmpty
-            ? const Center(child: CircularProgressIndicator())
-            : state.households.isEmpty
-                ? ListView(
-                    children: [
-                      const SizedBox(height: 120),
-                      Column(
-                        children: [
-                          Icon(Icons.home_outlined,
-                              size: 72, color: const Color(0xFF8FA98F).withOpacity(0.6)),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Belum ada household',
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Cipta household pertama anda,\nkemudian jemput ahli keluarga.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(color: const Color(0xFF6E6A60)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  )
-                : ListView(
-                    padding: const EdgeInsets.only(bottom: 96, top: 8),
-                    children: [
-                      if (state.error != null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          child: Text(state.error!,
-                              style: const TextStyle(color: Color(0xFFB3554D))),
-                        ),
-                      for (final hh in state.households)
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF8FA98F).withOpacity(0.18),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: const Icon(Icons.family_restroom_rounded,
-                                          color: Color(0xFF3E5A3E)),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Text(
-                                        hh.name,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(fontWeight: FontWeight.w700),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Jemput ahli',
-                                      icon: const Icon(Icons.person_add_alt_rounded,
-                                          color: Color(0xFF5C7A5C)),
-                                      onPressed: () => _invite(hh.id),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    for (final m in hh.members)
-                                      Chip(
-                                        avatar: const Icon(Icons.circle,
-                                            size: 8, color: Color(0xFF8FA98F)),
-                                        label: Text(
-                                          '${m.name} · ${_roleLabel(m.role)}',
-                                          style: const TextStyle(fontSize: 12.5),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+        child: body,
       ),
     );
   }
